@@ -87,6 +87,7 @@ function art_routes_migrate_cpt_names()
 // Load required files
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/terminology.php';  // Must load first (provides helper functions)
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/post-types.php';
+require_once ART_ROUTES_PLUGIN_DIR . 'includes/creators.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/meta-boxes.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/template-functions.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/scripts.php';
@@ -107,6 +108,10 @@ function art_routes_activate()
     // Trigger our function that registers the custom post types
     require_once ART_ROUTES_PLUGIN_DIR . 'includes/post-types.php';
     art_routes_register_post_types();
+
+    // Register the creator post type and categories
+    require_once ART_ROUTES_PLUGIN_DIR . 'includes/creators.php';
+    art_routes_register_creator_types();
 
     // Register the Edition CPT
     require_once ART_ROUTES_PLUGIN_DIR . 'includes/editions.php';
