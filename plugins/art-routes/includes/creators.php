@@ -180,3 +180,60 @@ function art_routes_creator_category_enqueue_color_picker($hook)
     );
 }
 add_action('admin_enqueue_scripts', 'art_routes_creator_category_enqueue_color_picker');
+
+/**
+ * Add the creator categories screen to the Art Routes menu.
+ *
+ * The creator post type lives under the Editions menu, so WordPress does not
+ * attach its taxonomy screen anywhere.
+ */
+function art_routes_add_creator_category_menu()
+{
+    $tax = get_taxonomy('artro_creator_category');
+    if (!$tax) {
+        return;
+    }
+
+    add_submenu_page(
+        'edit.php?post_type=artro_edition',
+        $tax->labels->name,
+        $tax->labels->menu_name,
+        $tax->cap->manage_terms,
+        'edit-tags.php?taxonomy=artro_creator_category&post_type=artro_creator'
+    );
+}
+add_action('admin_menu', 'art_routes_add_creator_category_menu');
+
+/**
+ * Keep the Art Routes menu open on the creator category screens.
+ *
+ * @param string $parent_file Current parent menu file.
+ * @return string
+ */
+function art_routes_creator_category_parent_file($parent_file)
+{
+    global $current_screen;
+
+    if ($current_screen && $current_screen->taxonomy === 'artro_creator_category') {
+        return 'edit.php?post_type=artro_edition';
+    }
+    return $parent_file;
+}
+add_filter('parent_file', 'art_routes_creator_category_parent_file');
+
+/**
+ * Highlight the Categories submenu item on the creator category screens.
+ *
+ * @param string|null $submenu_file Current submenu file.
+ * @return string|null
+ */
+function art_routes_creator_category_submenu_file($submenu_file)
+{
+    global $current_screen;
+
+    if ($current_screen && $current_screen->taxonomy === 'artro_creator_category') {
+        return 'edit-tags.php?taxonomy=artro_creator_category&post_type=artro_creator';
+    }
+    return $submenu_file;
+}
+add_filter('submenu_file', 'art_routes_creator_category_submenu_file');
