@@ -2115,3 +2115,78 @@ msgstr ""
 #: templates/single-edition.php:241
 msgid "View %s"
 msgstr ""
+
+#. translators: %s: creator label (e.g., "Artist")
+#: includes/creators.php:20
+msgid "Add New %s"
+msgstr ""
+
+#. translators: %s: creator label (e.g., "Artist")
+#: includes/creators.php:22
+msgid "Edit %s"
+msgstr ""
+
+#. translators: %s: plural creator label (e.g., "Artists")
+#: includes/creators.php:26
+msgid "Search %s"
+msgstr ""
+
+#. translators: %s: plural creator label (e.g., "Artists")
+#: includes/creators.php:28
+msgid "No %s found"
+msgstr ""
+
+#: includes/creators.php:54
+#: includes/creators.php:62
+msgid "Categories"
+msgstr ""
+
+#: includes/creators.php:55
+msgid "Category"
+msgstr ""
+
+#: includes/creators.php:56
+msgid "Search Categories"
+msgstr ""
+
+#: includes/creators.php:57
+msgid "All Categories"
+msgstr ""
+
+#: includes/creators.php:58
+msgid "Edit Category"
+msgstr ""
+
+#: includes/creators.php:59
+msgid "Update Category"
+msgstr ""
+
+#: includes/creators.php:60
+msgid "Add New Category"
+msgstr ""
+
+#: includes/creators.php:61
+msgid "New Category Name"
+msgstr ""
+
+#: includes/creators.php:132
+msgid "Colour"
+msgstr ""
+
+#: includes/creators.php:134
+msgid "Colour used for this category on maps and listings. Leave empty for no colour."
+msgstr ""
+
+#: includes/creators.php:455
+msgid "No editions found."
+msgstr ""
+
+#: includes/creators.php:640
+#: includes/template-functions.php:1020
+#: templates/single-creator.php:62
+msgid "Other"
+msgstr ""
+
+#: includes/creators.php:622
+msgid "Not linked to any locations yet."
+msgstr ""

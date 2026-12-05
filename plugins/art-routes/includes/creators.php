@@ -455,3 +455,160 @@ function art_routes_creator_editions_column_content($column, $post_id)
     echo esc_html(implode(', ', $titles));
 }
 add_action('manage_artro_creator_posts_custom_column', 'art_routes_creator_editions_column_content', 10, 2);
+
+/**
+ * Get the locations that list a creator, grouped per edition.
+ *
+ * Editions are ordered by title; locations without an edition are collected
+ * in a trailing group with edition_id 0.
+ *
+ * @param int  $creator_id          Creator post ID.
+ * @param bool $include_unpublished Include drafts etc. (admin use). Default false.
+ * @return array[] Groups: edition_id, edition_title, locations (id, title, permalink, edit_link).
+ */
+function art_routes_get_creator_locations($creator_id, $include_unpublished = false)
+{
+    $creator_id = (int) $creator_id;
+    if ($creator_id <= 0) {
+        return [];
+    }
+
+    $posts = get_posts([
+        'post_type' => 'artro_artwork',
+        'post_status' => $include_unpublished ? ['publish', 'draft', 'pending', 'future', 'private'] : 'publish',
+        'posts_per_page' => -1,
+        'orderby' => 'title',
+        'order' => 'ASC',
+        // The artist IDs are a serialized array: match integer and string entries.
+        'meta_query' => [
+            'relation' => 'OR',
+            [
+                'key' => '_artwork_artist_ids',
+                'value' => 'i:' . $creator_id . ';',
+                'compare' => 'LIKE',
+            ],
+            [
+                'key' => '_artwork_artist_ids',
+                'value' => '"' . $creator_id . '"',
+                'compare' => 'LIKE',
+            ],
+        ],
+    ]);
+
+    $by_edition = [];
+    foreach ($posts as $post) {
+        $artist_ids = get_post_meta($post->ID, '_artwork_artist_ids', true);
+        if (!is_array($artist_ids) || !in_array($creator_id, array_map('intval', $artist_ids), true)) {
+            continue;
+        }
+
+        $edition_id = (int) get_post_meta($post->ID, '_edition_id', true);
+        if ($edition_id && get_post_type($edition_id) !== 'artro_edition') {
+            $edition_id = 0;
+        }
+
+        $by_edition[$edition_id][] = [
+            'id' => (int) $post->ID,
+            'title' => get_the_title($post),
+            'permalink' => (string) get_permalink($post),
+            'edit_link' => (string) get_edit_post_link($post->ID, 'raw'),
+        ];
+    }
+
+    $groups = [];
+    foreach ($by_edition as $edition_id => $locations) {
+        if ($edition_id === 0) {
+            continue;
+        }
+        $groups[] = [
+            'edition_id' => (int) $edition_id,
+            'edition_title' => get_the_title($edition_id),
+            'locations' => $locations,
+        ];
+    }
+    usort($groups, function ($a, $b) {
+        return strcasecmp($a['edition_title'], $b['edition_title']);
+    });
+
+    if (!empty($by_edition[0])) {
+        $groups[] = [
+            'edition_id' => 0,
+            'edition_title' => '',
+            'locations' => $by_edition[0],
+        ];
+    }
+
+    return $groups;
+}
+
+/**
+ * Add the read-only locations meta box to the creator editor.
+ */
+function art_routes_add_creator_locations_box()
+{
+    add_meta_box(
+        'artro_creator_locations',
+        __('Locations', 'art-routes'),
+        'art_routes_render_creator_locations_box',
+        'artro_creator',
+        'side',
+        'default'
+    );
+}
+add_action('add_meta_boxes_artro_creator', 'art_routes_add_creator_locations_box');
+
+/**
+ * Render the locations of a creator, grouped per edition.
+ *
+ * @param WP_Post $post Creator being edited.
+ */
+function art_routes_render_creator_locations_box($post)
+{
+    $groups = art_routes_get_creator_locations($post->ID, true);
+
+    if (empty($groups)) {
+        echo '<p>' . esc_html__('Not linked to any locations yet.', 'art-routes') . '</p>';
+        return;
+    }
+
+    foreach ($groups as $group) {
+        $heading = $group['edition_id'] ? $group['edition_title'] : __('Other', 'art-routes');
+        echo '<p><strong>' . esc_html($heading) . '</strong></p><ul style="margin:0 0 1em 1em;list-style:disc">';
+        foreach ($group['locations'] as $location) {
+            echo '<li>';
+            if ($location['edit_link']) {
+                echo '<a href="' . esc_url($location['edit_link']) . '">' . esc_html($location['title']) . '</a>';
+            } else {
+                echo esc_html($location['title']);
+            }
+            echo '</li>';
+        }
+        echo '</ul>';
+    }
+}
+
+/**
+ * Use the creator template for single creator pages.
+ *
+ * A theme can override it with art-routes/single-creator.php.
+ *
+ * @param string $template Template path.
+ * @return string
+ */
+function art_routes_single_creator_template($template)
+{
+    if (is_singular('artro_creator')) {
+        $located = locate_template('art-routes/single-creator.php');
+
+        if (empty($located)) {
+            $located = ART_ROUTES_PLUGIN_DIR . 'templates/single-creator.php';
+        }
+
+        if (file_exists($located)) {
+            return $located;
+        }
+    }
+
+    return $template;
+}
+add_filter('template_include', 'art_routes_single_creator_template', 99);

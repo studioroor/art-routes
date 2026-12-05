@@ -17,6 +17,7 @@ The plugin uses Leaflet.js in combination with OpenStreetMap to display maps, ro
 - **Editions system** - Organize content by events/time periods (e.g., "Art Festival 2024", "Heritage Walk 2025")
 - **Edition Dashboard** - Bulk manage routes, locations, and info points with overview map
 - **Customizable terminology** - Rename "Location" to "Artwork", "Creator" to "Artist", etc.
+- **Creators (artists)** - Own content type with a public page, colour-coded categories, and membership of multiple editions
 - Custom post types for Routes, Locations, and Info Points
 - Interactive route editor with map interface
 - Location picker with map integration

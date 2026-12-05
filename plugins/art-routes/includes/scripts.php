@@ -169,7 +169,7 @@ function art_routes_enqueue_scripts()
     if (is_singular('artro_edition')) {
         wp_enqueue_style('art-routes-single-edition-css');
     }
-    if (is_singular('artro_artwork')) {
+    if (is_singular('artro_artwork') || is_singular('artro_creator')) {
         wp_enqueue_style('art-routes-single-artwork-css');
     }
 

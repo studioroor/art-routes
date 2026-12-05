@@ -4,7 +4,7 @@ Tags: maps, routes, art, leaflet, openstreetmap
 Requires at least: 5.6
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.3.2
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,14 @@ The plugin references `http://www.topografix.com/GPX/1/1` as an XML namespace id
 5. Mobile-responsive map interface
 
 == Changelog ==
+
+= 2.4.0 =
+* Added: Creators (artists) as their own content type, with a public creator page listing their locations per edition
+* Added: Creator categories with a colour per category
+* Added: A creator can belong to multiple editions
+* Added: Helper functions to query creators per edition, per category and per location
+* Added: "Locations" overview on the creator edit screen
+* Updated: Dutch translation for the new strings
 
 = 2.3.2 =
 * Fixed: Complete Dutch (nl_NL) translation update - 215+ missing strings translated
