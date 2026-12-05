@@ -84,6 +84,35 @@ function art_routes_get_creator_category_color($term_id)
 }
 
 /**
+ * Pick a readable text colour (black or white) for a background colour.
+ *
+ * Uses the WCAG relative luminance and returns the option with the higher contrast.
+ *
+ * @param string $hex Background colour as #rgb or #rrggbb.
+ * @return string '#000000' or '#ffffff'; '' when the input is not a valid hex colour.
+ */
+function art_routes_contrast_text_color($hex)
+{
+    $hex = is_string($hex) ? sanitize_hex_color($hex) : '';
+    if (!$hex) {
+        return '';
+    }
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $channels = [];
+    foreach ([0, 2, 4] as $offset) {
+        $c = hexdec(substr($hex, $offset, 2)) / 255;
+        $channels[] = $c <= 0.03928 ? $c / 12.92 : pow(($c + 0.055) / 1.055, 2.4);
+    }
+    $luminance = 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+
+    // Contrast with black: (L + 0.05) / 0.05; with white: 1.05 / (L + 0.05).
+    return ($luminance + 0.05) / 0.05 >= 1.05 / ($luminance + 0.05) ? '#000000' : '#ffffff';
+}
+
+/**
  * Save the colour of a creator category from the term form.
  *
  * @param int $term_id Term ID.
@@ -368,7 +397,7 @@ function art_routes_render_creator_editions_box($post)
 {
     $editions = get_posts([
         'post_type' => 'artro_edition',
-        'post_status' => ['publish', 'draft', 'future'],
+        'post_status' => ['publish', 'draft', 'future', 'pending', 'private'],
         'posts_per_page' => -1,
         'orderby' => 'date',
         'order' => 'DESC',
@@ -420,6 +449,22 @@ function art_routes_save_creator_editions($post_id)
     $ids = isset($_POST['artro_creator_editions'])
         ? array_map('absint', (array) wp_unslash($_POST['artro_creator_editions']))
         : [];
+
+    // Keep stored links to editions that were not offered as a checkbox
+    // (e.g. an edition in a status the box does not list).
+    $listed = get_posts([
+        'post_type' => 'artro_edition',
+        'post_status' => ['publish', 'draft', 'future', 'pending', 'private'],
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+    ]);
+    $listed = array_map('intval', $listed);
+    foreach (art_routes_get_creator_editions($post_id) as $stored_id) {
+        if (!in_array($stored_id, $listed, true)) {
+            $ids[] = $stored_id;
+        }
+    }
+
     art_routes_set_creator_editions($post_id, $ids);
 }
 add_action('save_post_artro_creator', 'art_routes_save_creator_editions');
@@ -504,6 +549,10 @@ function art_routes_get_creator_locations($creator_id, $include_unpublished = fa
 
         $edition_id = (int) get_post_meta($post->ID, '_edition_id', true);
         if ($edition_id && get_post_type($edition_id) !== 'artro_edition') {
+            $edition_id = 0;
+        }
+        // Do not expose unpublished edition titles on the public page.
+        if ($edition_id && !$include_unpublished && get_post_status($edition_id) !== 'publish') {
             $edition_id = 0;
         }
 

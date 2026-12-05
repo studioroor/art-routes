@@ -32,8 +32,9 @@ get_header();
                     <ul class="creator-categories">
                         <?php foreach ($terms as $term) :
                             $color = art_routes_get_creator_category_color($term->term_id);
+                            $text_color = art_routes_contrast_text_color($color);
                             ?>
-                            <li class="creator-category"<?php echo $color ? ' style="border-color:' . esc_attr($color) . ';background-color:' . esc_attr($color) . '"' : ''; ?>>
+                            <li class="creator-category"<?php echo $color ? ' style="border-color:' . esc_attr($color) . ';background-color:' . esc_attr($color) . ';color:' . esc_attr($text_color) . '"' : ''; ?>>
                                 <?php echo esc_html($term->name); ?>
                             </li>
                         <?php endforeach; ?>
