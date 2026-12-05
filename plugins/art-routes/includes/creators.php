@@ -413,6 +413,10 @@ function art_routes_render_creator_editions_box($post)
 
     echo '<ul style="margin:0">';
     foreach ($editions as $edition) {
+        // Do not disclose editions the current user may not read (e.g. private ones).
+        if (!current_user_can('read_post', $edition->ID)) {
+            continue;
+        }
         printf(
             '<li><label><input type="checkbox" name="artro_creator_editions[]" value="%d"%s /> %s</label></li>',
             (int) $edition->ID,
@@ -450,17 +454,26 @@ function art_routes_save_creator_editions($post_id)
         ? array_map('absint', (array) wp_unslash($_POST['artro_creator_editions']))
         : [];
 
-    // Keep stored links to editions that were not offered as a checkbox
-    // (e.g. an edition in a status the box does not list).
-    $listed = get_posts([
+    // Editions offered as a checkbox: those the current user may read.
+    $offered = [];
+    $candidates = get_posts([
         'post_type' => 'artro_edition',
         'post_status' => ['publish', 'draft', 'future', 'pending', 'private'],
         'posts_per_page' => -1,
         'fields' => 'ids',
     ]);
-    $listed = array_map('intval', $listed);
+    foreach ($candidates as $candidate_id) {
+        if (current_user_can('read_post', $candidate_id)) {
+            $offered[] = (int) $candidate_id;
+        }
+    }
+
+    // Accept only posted IDs the user could actually see.
+    $ids = array_values(array_intersect($ids, $offered));
+
+    // Keep stored links to editions that were not offered as a checkbox.
     foreach (art_routes_get_creator_editions($post_id) as $stored_id) {
-        if (!in_array($stored_id, $listed, true)) {
+        if (!in_array($stored_id, $offered, true)) {
             $ids[] = $stored_id;
         }
     }
