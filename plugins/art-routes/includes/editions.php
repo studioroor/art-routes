@@ -767,6 +767,9 @@ function art_routes_ajax_delete_edition_only() {
             }
         }
 
+        // Remove the edition from creators (multi-edition meta).
+        $unlinked_count += art_routes_remove_edition_from_creators($edition_id);
+
         // Delete the edition (force delete, skip trash)
         $result = wp_delete_post($edition_id, true);
         if ($result) {

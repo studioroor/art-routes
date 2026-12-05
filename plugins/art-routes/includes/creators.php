@@ -237,3 +237,221 @@ function art_routes_creator_category_submenu_file($submenu_file)
     return $submenu_file;
 }
 add_filter('submenu_file', 'art_routes_creator_category_submenu_file');
+
+/**
+ * Register the multi-edition meta for creators.
+ *
+ * Creators use their own key (not _edition_id) because one creator can belong
+ * to several editions: one meta row per edition.
+ */
+function art_routes_register_creator_edition_meta()
+{
+    register_post_meta('artro_creator', '_artro_creator_edition', [
+        'type' => 'integer',
+        'single' => false,
+        'show_in_rest' => true,
+        'sanitize_callback' => 'absint',
+        'auth_callback' => function () {
+            return current_user_can('edit_posts');
+        },
+    ]);
+}
+add_action('init', 'art_routes_register_creator_edition_meta');
+
+/**
+ * Get the editions a creator belongs to.
+ *
+ * @param int $creator_id Creator post ID.
+ * @return int[] Edition IDs, sorted ascending.
+ */
+function art_routes_get_creator_editions($creator_id)
+{
+    $ids = array_map('intval', (array) get_post_meta((int) $creator_id, '_artro_creator_edition', false));
+    $ids = array_values(array_unique(array_filter($ids)));
+    sort($ids);
+    return $ids;
+}
+
+/**
+ * Replace the editions a creator belongs to.
+ *
+ * Only IDs of existing edition posts are kept; duplicates are dropped.
+ *
+ * @param int   $creator_id  Creator post ID.
+ * @param int[] $edition_ids Edition IDs.
+ * @return void
+ */
+function art_routes_set_creator_editions($creator_id, array $edition_ids)
+{
+    $creator_id = (int) $creator_id;
+    $valid = [];
+    foreach ($edition_ids as $edition_id) {
+        $edition_id = absint($edition_id);
+        if ($edition_id && get_post_type($edition_id) === 'artro_edition') {
+            $valid[$edition_id] = $edition_id;
+        }
+    }
+    $valid = array_values($valid);
+    sort($valid);
+
+    delete_post_meta($creator_id, '_artro_creator_edition');
+    foreach ($valid as $edition_id) {
+        add_post_meta($creator_id, '_artro_creator_edition', $edition_id, false);
+    }
+}
+
+/**
+ * Remove an edition from every creator that belongs to it.
+ *
+ * @param int $edition_id Edition post ID.
+ * @return int Number of meta rows removed.
+ */
+function art_routes_remove_edition_from_creators($edition_id)
+{
+    global $wpdb;
+
+    $edition_id = (int) $edition_id;
+    if (!$edition_id) {
+        return 0;
+    }
+
+    $creator_ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s",
+        '_artro_creator_edition',
+        (string) $edition_id
+    ));
+
+    foreach ($creator_ids as $creator_id) {
+        delete_post_meta((int) $creator_id, '_artro_creator_edition', $edition_id);
+    }
+
+    return count($creator_ids);
+}
+
+/**
+ * Clean creator rows when an edition is permanently deleted.
+ *
+ * @param int          $post_id Post ID.
+ * @param WP_Post|null $post    Post object.
+ */
+function art_routes_creators_on_edition_delete($post_id, $post = null)
+{
+    $type = $post ? $post->post_type : get_post_type($post_id);
+    if ($type === 'artro_edition') {
+        art_routes_remove_edition_from_creators($post_id);
+    }
+}
+add_action('before_delete_post', 'art_routes_creators_on_edition_delete', 10, 2);
+
+/**
+ * Add the editions meta box to the creator editor.
+ */
+function art_routes_add_creator_editions_box()
+{
+    add_meta_box(
+        'artro_creator_editions',
+        __('Editions', 'art-routes'),
+        'art_routes_render_creator_editions_box',
+        'artro_creator',
+        'side',
+        'default'
+    );
+}
+add_action('add_meta_boxes_artro_creator', 'art_routes_add_creator_editions_box');
+
+/**
+ * Render the editions checkbox list.
+ *
+ * @param WP_Post $post Creator being edited.
+ */
+function art_routes_render_creator_editions_box($post)
+{
+    $editions = get_posts([
+        'post_type' => 'artro_edition',
+        'post_status' => ['publish', 'draft', 'future'],
+        'posts_per_page' => -1,
+        'orderby' => 'date',
+        'order' => 'DESC',
+    ]);
+    $selected = art_routes_get_creator_editions($post->ID);
+
+    wp_nonce_field('artro_save_creator_editions', 'artro_creator_editions_nonce');
+
+    if (empty($editions)) {
+        echo '<p>' . esc_html__('No editions found.', 'art-routes') . '</p>';
+        return;
+    }
+
+    echo '<ul style="margin:0">';
+    foreach ($editions as $edition) {
+        printf(
+            '<li><label><input type="checkbox" name="artro_creator_editions[]" value="%d"%s /> %s</label></li>',
+            (int) $edition->ID,
+            checked(in_array((int) $edition->ID, $selected, true), true, false),
+            esc_html(get_the_title($edition))
+        );
+    }
+    echo '</ul>';
+}
+
+/**
+ * Save the editions selected in the meta box.
+ *
+ * @param int $post_id Creator post ID.
+ */
+function art_routes_save_creator_editions($post_id)
+{
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+        return;
+    }
+    if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+        return;
+    }
+    if (
+        !isset($_POST['artro_creator_editions_nonce']) ||
+        !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['artro_creator_editions_nonce'])), 'artro_save_creator_editions')
+    ) {
+        return;
+    }
+    if (!current_user_can('edit_post', $post_id)) {
+        return;
+    }
+
+    $ids = isset($_POST['artro_creator_editions'])
+        ? array_map('absint', (array) wp_unslash($_POST['artro_creator_editions']))
+        : [];
+    art_routes_set_creator_editions($post_id, $ids);
+}
+add_action('save_post_artro_creator', 'art_routes_save_creator_editions');
+
+/**
+ * Add an "Editions" column to the creator list.
+ *
+ * @param array $columns Columns.
+ * @return array
+ */
+function art_routes_creator_editions_column($columns)
+{
+    $columns['artro_editions'] = __('Editions', 'art-routes');
+    return $columns;
+}
+add_filter('manage_artro_creator_posts_columns', 'art_routes_creator_editions_column');
+
+/**
+ * Output the "Editions" column.
+ *
+ * @param string $column  Column key.
+ * @param int    $post_id Creator post ID.
+ */
+function art_routes_creator_editions_column_content($column, $post_id)
+{
+    if ($column !== 'artro_editions') {
+        return;
+    }
+    $titles = [];
+    foreach (art_routes_get_creator_editions($post_id) as $edition_id) {
+        $titles[] = get_the_title($edition_id);
+    }
+    echo esc_html(implode(', ', $titles));
+}
+add_action('manage_artro_creator_posts_custom_column', 'art_routes_creator_editions_column_content', 10, 2);
