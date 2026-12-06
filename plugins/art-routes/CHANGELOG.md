@@ -6,6 +6,18 @@ All notable changes to the Art Routes plugin will be documented in this file.
 
 **Versioning Note:** Versions 1.19.1 through 1.31.0 used a `wenb-` prefix (e.g., `wenb-1.25.0`) when the plugin was specific to Woest & Bijster. As of version 2.0.0, the plugin uses standard semantic versioning and is suitable for any organization running location-based cultural events.
 
+## [2.4.0] - 2026-12-05
+
+### Added
+
+- **Creators**: new `artro_creator` content type (labelled via terminology, e.g. "Artists") with its own public page at `/artist/<name>/`
+- **Creator categories**: `artro_creator_category` taxonomy with a colour per category, available under the Art Routes menu
+- **Multi-edition creators**: a creator can belong to several editions (Editions meta box and list column)
+- **Creator page**: shows title, featured image, content, categories and the creator's locations grouped per edition; themes can override it with `art-routes/single-creator.php`
+- **Locations overview** meta box on the creator edit screen (read-only, grouped per edition)
+- Helper functions: `art_routes_get_edition_creators()`, `art_routes_get_edition_creators_by_category()`, `art_routes_get_location_creators()`, `art_routes_get_creator_locations()`, `art_routes_get_creator_editions()`, `art_routes_set_creator_editions()`, `art_routes_get_creator_category_color()`
+- Dutch (nl_NL) translations for all new strings
+
 ## [2.3.2] - 2026-02-18
 
 ### Fixed

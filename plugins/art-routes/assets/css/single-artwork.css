@@ -133,6 +133,34 @@
     margin-top: 4px;
 }
 
+/* Single creator page */
+.creator-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+}
+
+.creator-category {
+    margin: 0;
+    padding: 2px 12px;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background-color: #f1f1f1;
+    color: #333;
+    font-size: 0.85em;
+}
+
+.creator-category:not([style]) {
+    color: #333;
+}
+
+.creator-edition-heading {
+    margin: 15px 0 5px;
+}
+
 /* Mobile responsive */
 @media (max-width: 768px) {
     .art-routes-single-artwork {

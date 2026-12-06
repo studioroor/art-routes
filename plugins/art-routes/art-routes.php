@@ -4,7 +4,7 @@
  * Plugin Name: Art Routes
  * Plugin URI: https://github.com/Koko-Koding/art-routes
  * Description: Interactive art route maps with OpenStreetMap integration for WordPress. Create custom routes with artworks and points of interest, track user progress, and display interactive maps with Leaflet.js.
- * Version: 2.3.2
+ * Version: 2.4.0
  * Author: Drikus Roor - Koko Koding
  * Author URI: https://github.com/drikusroor
  * License: GPL v2 or later
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('ART_ROUTES_VERSION', '2.3.2');
+define('ART_ROUTES_VERSION', '2.4.0');
 define('ART_ROUTES_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('ART_ROUTES_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('ART_ROUTES_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -87,6 +87,7 @@ function art_routes_migrate_cpt_names()
 // Load required files
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/terminology.php';  // Must load first (provides helper functions)
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/post-types.php';
+require_once ART_ROUTES_PLUGIN_DIR . 'includes/creators.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/meta-boxes.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/template-functions.php';
 require_once ART_ROUTES_PLUGIN_DIR . 'includes/scripts.php';
@@ -107,6 +108,10 @@ function art_routes_activate()
     // Trigger our function that registers the custom post types
     require_once ART_ROUTES_PLUGIN_DIR . 'includes/post-types.php';
     art_routes_register_post_types();
+
+    // Register the creator post type and categories
+    require_once ART_ROUTES_PLUGIN_DIR . 'includes/creators.php';
+    art_routes_register_creator_types();
 
     // Register the Edition CPT
     require_once ART_ROUTES_PLUGIN_DIR . 'includes/editions.php';

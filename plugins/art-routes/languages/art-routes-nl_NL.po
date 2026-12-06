@@ -2,7 +2,7 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Art Routes 2.3.1\n"
+"Project-Id-Version: Art Routes 2.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/art-routes\n"
 "POT-Creation-Date: 2026-02-18T20:18:43+00:00\n"
 "PO-Revision-Date: 2026-02-18 21:00+0100\n"
@@ -2071,3 +2071,78 @@ msgstr "Kaart"
 #: templates/single-edition.php:174 templates/single-edition.php:241
 msgid "View %s"
 msgstr "Bekijk %s"
+
+#. translators: %s: creator label (e.g., "Artist")
+#: includes/creators.php:20
+msgid "Add New %s"
+msgstr "Nieuwe %s toevoegen"
+
+#. translators: %s: creator label (e.g., "Artist")
+#: includes/creators.php:22
+msgid "Edit %s"
+msgstr "%s bewerken"
+
+#. translators: %s: plural creator label (e.g., "Artists")
+#: includes/creators.php:26
+msgid "Search %s"
+msgstr "Zoek %s"
+
+#. translators: %s: plural creator label (e.g., "Artists")
+#: includes/creators.php:28
+msgid "No %s found"
+msgstr "Geen %s gevonden"
+
+#: includes/creators.php:54
+#: includes/creators.php:62
+msgid "Categories"
+msgstr "Categorieën"
+
+#: includes/creators.php:55
+msgid "Category"
+msgstr "Categorie"
+
+#: includes/creators.php:56
+msgid "Search Categories"
+msgstr "Categorieën zoeken"
+
+#: includes/creators.php:57
+msgid "All Categories"
+msgstr "Alle categorieën"
+
+#: includes/creators.php:58
+msgid "Edit Category"
+msgstr "Categorie bewerken"
+
+#: includes/creators.php:59
+msgid "Update Category"
+msgstr "Categorie bijwerken"
+
+#: includes/creators.php:60
+msgid "Add New Category"
+msgstr "Nieuwe categorie toevoegen"
+
+#: includes/creators.php:61
+msgid "New Category Name"
+msgstr "Naam van nieuwe categorie"
+
+#: includes/creators.php:132
+msgid "Colour"
+msgstr "Kleur"
+
+#: includes/creators.php:134
+msgid "Colour used for this category on maps and listings. Leave empty for no colour."
+msgstr "Kleur van deze categorie op kaarten en in overzichten. Laat leeg voor geen kleur."
+
+#: includes/creators.php:455
+msgid "No editions found."
+msgstr "Geen edities gevonden."
+
+#: includes/creators.php:640
+#: includes/template-functions.php:1020
+#: templates/single-creator.php:62
+msgid "Other"
+msgstr "Overig"
+
+#: includes/creators.php:622
+msgid "Not linked to any locations yet."
+msgstr "Nog niet gekoppeld aan locaties."

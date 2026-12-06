@@ -856,3 +856,204 @@ function art_routes_prepare_edition_map_data($edition_id, $routes, $artworks, $i
 
     return $map_data;
 }
+
+/**
+ * Build the display data for one creator post.
+ *
+ * @param WP_Post $creator Creator post.
+ * @return array
+ */
+function art_routes_build_creator_item($creator)
+{
+    $creator_id = (int) $creator->ID;
+    $image_url = get_the_post_thumbnail_url($creator_id, 'medium');
+    $categories = wp_get_object_terms($creator_id, 'artro_creator_category', ['fields' => 'ids']);
+
+    return [
+        'id' => $creator_id,
+        'title' => get_the_title($creator_id),
+        'excerpt' => (string) $creator->post_excerpt,
+        'permalink' => (string) get_permalink($creator_id),
+        'image_url' => $image_url ? (string) $image_url : '',
+        'has_content' => trim((string) $creator->post_content) !== '',
+        'categories' => is_wp_error($categories) ? [] : array_map('intval', $categories),
+        'location_ids' => art_routes_get_creator_location_ids($creator_id),
+    ];
+}
+
+/**
+ * Get the IDs of published locations that list a creator as artist.
+ *
+ * `_artwork_artist_ids` is a serialized array, so candidates are found with
+ * LIKE patterns and then verified in PHP.
+ *
+ * @param int $creator_id Creator post ID.
+ * @return int[]
+ */
+function art_routes_get_creator_location_ids($creator_id)
+{
+    global $wpdb;
+
+    $creator_id = (int) $creator_id;
+    if ($creator_id <= 0) {
+        return [];
+    }
+
+    $like_string = '%' . $wpdb->esc_like('"' . $creator_id . '"') . '%';
+    $like_int = '%' . $wpdb->esc_like('i:' . $creator_id . ';') . '%';
+
+    $candidate_ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT DISTINCT p.ID FROM {$wpdb->posts} p
+         INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = '_artwork_artist_ids'
+         WHERE p.post_type = 'artro_artwork' AND p.post_status = 'publish'
+         AND (pm.meta_value LIKE %s OR pm.meta_value LIKE %s)
+         ORDER BY p.post_title ASC, p.ID ASC",
+        $like_string,
+        $like_int
+    ));
+
+    $location_ids = [];
+    foreach ($candidate_ids as $candidate_id) {
+        $artist_ids = get_post_meta((int) $candidate_id, '_artwork_artist_ids', true);
+        if (is_array($artist_ids) && in_array($creator_id, array_map('intval', $artist_ids), true)) {
+            $location_ids[] = (int) $candidate_id;
+        }
+    }
+
+    return $location_ids;
+}
+
+/**
+ * Get the published creators of an edition, ordered by title.
+ *
+ * @param int $edition_id Edition post ID.
+ * @return array[] Items as built by art_routes_build_creator_item().
+ */
+function art_routes_get_edition_creators($edition_id)
+{
+    $edition_id = (int) $edition_id;
+    if ($edition_id <= 0) {
+        return [];
+    }
+
+    $creators = get_posts([
+        'post_type' => 'artro_creator',
+        'post_status' => 'publish',
+        'posts_per_page' => -1,
+        'orderby' => 'title',
+        'order' => 'ASC',
+        'meta_query' => [
+            [
+                'key' => '_artro_creator_edition',
+                'value' => $edition_id,
+                'compare' => '=',
+            ],
+        ],
+    ]);
+
+    return array_map('art_routes_build_creator_item', $creators);
+}
+
+/**
+ * Get the creators of an edition grouped by creator category.
+ *
+ * A creator appears in every category it has. Creators without a category are
+ * collected in a trailing "Other" group (term_id 0).
+ *
+ * @param int $edition_id Edition post ID.
+ * @return array[] Groups with term_id, name, slug, color and creators.
+ */
+function art_routes_get_edition_creators_by_category($edition_id)
+{
+    $creators = art_routes_get_edition_creators($edition_id);
+    if (empty($creators)) {
+        return [];
+    }
+
+    $by_term = [];
+    $uncategorised = [];
+    foreach ($creators as $creator) {
+        if (empty($creator['categories'])) {
+            $uncategorised[] = $creator;
+            continue;
+        }
+        foreach ($creator['categories'] as $term_id) {
+            $by_term[$term_id][] = $creator;
+        }
+    }
+
+    $groups = [];
+    foreach ($by_term as $term_id => $term_creators) {
+        $term = get_term((int) $term_id, 'artro_creator_category');
+        if (!$term || is_wp_error($term)) {
+            $uncategorised = array_merge($uncategorised, $term_creators);
+            continue;
+        }
+        $groups[] = [
+            'term_id' => (int) $term->term_id,
+            'name' => (string) $term->name,
+            'slug' => (string) $term->slug,
+            'color' => art_routes_get_creator_category_color($term->term_id),
+            'creators' => $term_creators,
+        ];
+    }
+
+    usort($groups, function ($a, $b) {
+        return strcasecmp($a['name'], $b['name']);
+    });
+
+    if (!empty($uncategorised)) {
+        // Orphaned-term fallbacks may duplicate or reorder; restore both.
+        $seen = [];
+        $other = [];
+        foreach ($uncategorised as $creator) {
+            if (!isset($seen[$creator['id']])) {
+                $seen[$creator['id']] = true;
+                $other[] = $creator;
+            }
+        }
+        usort($other, function ($a, $b) {
+            return strcasecmp($a['title'], $b['title']);
+        });
+        $groups[] = [
+            'term_id' => 0,
+            'name' => __('Other', 'art-routes'),
+            'slug' => 'other',
+            'color' => '',
+            'creators' => $other,
+        ];
+    }
+
+    return $groups;
+}
+
+/**
+ * Get the published creators linked to a location, in the stored order.
+ *
+ * @param int $location_id Location (artro_artwork) post ID.
+ * @return array[] Items as built by art_routes_build_creator_item().
+ */
+function art_routes_get_location_creators($location_id)
+{
+    $artist_ids = get_post_meta((int) $location_id, '_artwork_artist_ids', true);
+    if (!is_array($artist_ids) || empty($artist_ids)) {
+        return [];
+    }
+
+    $items = [];
+    $seen = [];
+    foreach ($artist_ids as $artist_id) {
+        $artist_id = (int) $artist_id;
+        if ($artist_id <= 0 || isset($seen[$artist_id])) {
+            continue;
+        }
+        $seen[$artist_id] = true;
+
+        $post = get_post($artist_id);
+        if ($post && $post->post_type === 'artro_creator' && $post->post_status === 'publish') {
+            $items[] = art_routes_build_creator_item($post);
+        }
+    }
+
+    return $items;
+}
